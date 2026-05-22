@@ -7,6 +7,8 @@ module TCB
     include TCB::MinitestHelpers
 
     def setup
+      TCB.reset!
+      TCB.domain_modules = []
       TCB.configure do |c|
         c.event_bus = TCB::EventBus.new
       end

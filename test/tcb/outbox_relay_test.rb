@@ -40,6 +40,10 @@ module TCB
       end
     end
 
+    def teardown
+      TCB.reset!
+    end
+
     def outbox_store
       TCB.config.outbox_registrations.first.outbox_store
     end

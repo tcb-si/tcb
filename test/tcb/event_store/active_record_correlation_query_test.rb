@@ -8,6 +8,7 @@ module TCB
 
     def setup
       TCB.reset!
+      TCB.domain_modules = []
       Orders::EventRecord.delete_all
       TCB.configure do |c|
         c.event_bus = TCB::EventBus.new(sync: true)
