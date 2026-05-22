@@ -578,6 +578,25 @@ Each domain module gets its own database table. Domains stay isolated at the per
 
 ---
 
+### Serialization
+
+TCB serializes events to YAML. `Symbol`, `Time`, `Date`, `BigDecimal`, and your `Data` events are permitted by default during deserialization.
+
+If your events carry attributes of other types — such as `ActiveSupport::TimeWithZone` when using `Time.zone.now` — declare them explicitly:
+
+```ruby
+TCB.configure do |c|
+  c.extra_serialization_classes = [
+    ActiveSupport::TimeWithZone,
+    ActiveSupport::TimeZone,
+  ]
+end
+```
+
+This is optional. Omit it if your event attributes use only plain Ruby types.
+
+---
+
 ## Reading Events
 
 Events are stored per aggregate stream. Query them by domain module and aggregate id. The result is always ordered by version. For large streams, `in_batches` uses keyset pagination and keeps memory usage flat.
