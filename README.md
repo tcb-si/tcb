@@ -45,6 +45,7 @@ Rails takes care of the rest.
 - [Reading Events](#reading-events)
 - [Correlation and Causation Tracking](#correlation-and-causation-tracking)
 - [Reading a Correlation Chain](#reading-a-correlation-chain)
+- [Inspecting Reactions](#inspecting-reactions)
 - [Event Store Adapters](#event-store-adapters)
 - [Generators](#generators)
 - [Error Handling](#error-handling)
@@ -277,32 +278,24 @@ The domain module is a boundary. Everything inside speaks the domain language. N
 module Sales
   include TCB::Domain
 
-  # Facade
   def self.place!(order_id:, customer:)
     TCB.dispatch(PlaceOrder.new(order_id: order_id, customer: customer))
   end
 
-  # Events
   OrderPlaced = Data.define(:order_id, :customer)
 
-  # Commands
   PlaceOrder = Data.define(:order_id, :customer) do
     def validate!
       raise ArgumentError, "customer required" if customer.nil?
     end
   end
 
-  # Persistence
   persist events(
     OrderPlaced,
     stream_id_from_event: :order_id
   )
 
-  # Commands
   handle PlaceOrder, with(PlaceOrderHandler)
-
-  # Reactions
-  on OrderPlaced, react_with(Warehouse::ReserveStock)
 end
 ```
 
@@ -492,7 +485,18 @@ class InvoicingOutboxJob < ApplicationJob
 end
 ```
 
-Schedule this job with SolidQueue, Sidekiq, or any ActiveJob backend. Each `perform` call runs one polling cycle: recover stale locks → lock pending entries → fetch events → invoke handlers → mark delivered or failed.
+Schedule this job to run periodically. Each `perform` call runs one polling cycle: recover stale locks → lock pending entries → fetch events → invoke handlers → mark delivered or failed.
+
+
+With Solid Queue (Rails 8 default), add a recurring job to `config/recurring.yml`:
+
+```yaml
+invoicing_outbox:
+  class: InvoicingOutboxJob
+  schedule: every 30 seconds
+```
+
+Pick an interval based on your latency tolerance. Every 30 seconds is a reasonable starting point for most applications.
 
 ### Failure handling
 
@@ -667,6 +671,22 @@ TCB.read_correlation("req-abc").between(1.hour.ago, Time.now).to_a
 Results are ordered by `occurred_at` across all domains. Each result is a `TCB::Envelope` with `correlation_id` and `causation_id` populated.
 
 `across:` defaults to all configured domain modules that have persistence registrations. Domains without persistence, like `Notifications` in the example above, are excluded automatically.
+
+---
+
+## Inspecting Reactions
+
+To see which handlers are registered for an event class across all domain modules:
+
+```ruby
+TCB.reactions_for(Sales::OrderPlaced)
+# => [Warehouse::ReserveStock]
+
+TCB.reactions_for(Warehouse::StockReserved)
+# => [Notifications::NotifyCustomer]
+```
+
+Returns an empty array if no reactions are registered. Useful for verifying topology at a glance or asserting reaction wiring in tests.
 
 ---
 

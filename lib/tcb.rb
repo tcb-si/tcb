@@ -64,6 +64,16 @@ module TCB
     )
   end
 
+  def self.reactions_for(event_class)
+    domain_modules.flat_map do |mod|
+      next [] unless mod.respond_to?(:event_handler_registrations)
+
+      mod.event_handler_registrations
+        .select { |r| r.event_class == event_class }
+        .flat_map(&:handlers)
+    end
+  end
+
   def self.read_correlation(correlation_id, across: nil)
     domains = across || config.domain_modules.select do |m|
       m.respond_to?(:persist_registrations) && m.persist_registrations.any?
