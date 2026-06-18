@@ -45,7 +45,7 @@ module TCB
     config.freeze
   end
 
-  def self.record(events_from: [], events: [], within: nil, &block)
+  def self.record(events_from: [], events: [], within: nil, correlation_id: nil, causation_id: nil, &block)
     Record.call(
       events_from:          events_from,
       events:               events,
@@ -53,6 +53,8 @@ module TCB
       store:                config.event_store,
       registrations:        config.persist_registrations,
       outbox_registrations: config.outbox_registrations,
+      correlation_id:       correlation_id,
+      causation_id:         causation_id,
       &block
     )
   end

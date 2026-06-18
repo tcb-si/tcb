@@ -142,5 +142,25 @@ module TCB
         end
       end
     end
+
+    module ReceivesKeyword
+      include TCB::HandlesEvents
+
+      OrderPlaced = Data.define(:order_id)
+      class Handler; def call(_) = nil; end
+
+      on OrderPlaced, react_with(Handler)
+      on OrderPlaced, react_with(Handler, receives: :envelope)
+    end
+
+    def test_react_with_defaults_to_event
+      reg = ReceivesKeyword.event_handler_registrations.first
+      assert_equal :event, reg.receives
+    end
+
+    def test_react_with_accepts_envelope
+      reg = ReceivesKeyword.event_handler_registrations.last
+      assert_equal :envelope, reg.receives
+    end
   end
 end

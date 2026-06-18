@@ -145,5 +145,33 @@ module TCB
       assert_nil envelopes.first.correlation_id
       assert_nil envelopes.first.causation_id
     end
+
+    def test_explicit_ids_populate_envelope_without_thread_context
+      envelopes = TCB.record(
+        events: [Notifications::CustomerNotified.new(order_id: 7)],
+        correlation_id: "corr-explicit",
+        causation_id:   "cause-explicit"
+      )
+
+      assert_equal "corr-explicit", envelopes.first.correlation_id
+      assert_equal "cause-explicit", envelopes.first.causation_id
+    end
+
+    def test_explicit_ids_take_precedence_over_thread_current
+      Thread.current[:tcb_correlation_id] = "corr-thread"
+      Thread.current[:tcb_causation_id]   = "cause-thread"
+
+      envelopes = TCB.record(
+        events: [Notifications::CustomerNotified.new(order_id: 8)],
+        correlation_id: "corr-explicit",
+        causation_id:   "cause-explicit"
+      )
+
+      assert_equal "corr-explicit", envelopes.first.correlation_id
+      assert_equal "cause-explicit", envelopes.first.causation_id
+    ensure
+      Thread.current[:tcb_correlation_id] = nil
+      Thread.current[:tcb_causation_id]   = nil
+    end
   end
 end

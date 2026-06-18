@@ -205,6 +205,41 @@ end
 `TCB.configure` provides the infrastructure they run on. The two are intentionally
 separate. Domain modules don't change between environments, infrastructure does.
 
+### Context-aware reactions
+
+By default, a handler receives the bare domain event:
+
+```ruby
+on Sales::OrderPlaced, react_with(ReserveStock)   # def call(event)
+```
+
+This works for synchronous, in-process handlers. Correlation and causation are
+carried on `Thread.current` for the duration of the call, so a handler that calls
+`TCB.record` within the same thread propagates both ids automatically.
+
+A handler that crosses a thread boundary (`ActiveJob`, `Concurrent::Promises`,
+`Thread.new`) cannot rely on `Thread.current`. For these, declare `receives: :envelope`.
+The handler then receives the full `TCB::Envelope` and propagates context explicitly:
+
+```ruby
+on Sales::OrderPlaced, react_with(ProjectSubscription, receives: :envelope)
+```
+
+```ruby
+class ProjectSubscription < ApplicationJob
+  def perform(envelope)
+    TCB.record(
+      events: [SomethingHappened.new(order_id: envelope.event.order_id)],
+      correlation_id: envelope.correlation_id,
+      causation_id:   envelope.event_id
+    )
+  end
+end
+```
+
+The envelope exposes `event`, `event_id`, `correlation_id`, `causation_id`,
+`stream_id`, `version`, and `occurred_at`.
+
 ---
 
 ## TCB::HandlesCommands
@@ -664,7 +699,9 @@ response.set_header("X-Correlation-ID", correlation_id)
 
 `correlation_id` and `causation_id` are set by `TCB.record`, not by `TCB.publish`. A handler that calls `TCB.record` within a reactive chain will always have both fields populated. A handler that only calls `TCB.publish` without `TCB.record` produces envelopes without these fields. There is no event store context to propagate from.
 
-Handler interfaces are unchanged. `def call(event)` receives the domain event as always. Correlation and causation travel in the envelope, not in your domain code.
+For default reactions, handler interfaces are unchanged. `def call(event)` receives the domain event as always. Correlation and causation are carried on `Thread.current` for the duration of the call, so a handler that calls `TCB.record` within the same thread inherits both ids automatically. This is execution state, and it is local to the thread that runs the handler.
+
+A handler that crosses a thread boundary (`ActiveJob`, `Concurrent::Promises`, `Thread.new`) leaves that thread behind, and with it the context. Those handlers declare `receives: :envelope` and propagate context off the envelope themselves, passing the ids explicitly to `TCB.record`. See [Context-aware reactions](#context-aware-reactions) for the full pattern. Context then travels in the envelope data, not in execution state, which is what makes it survive the thread boundary.
 
 Events recorded outside a dispatch context (directly via `TCB.record` without a preceding `TCB.dispatch`) have `nil` for both fields. This is expected: there is no dispatch to correlate them to.
 

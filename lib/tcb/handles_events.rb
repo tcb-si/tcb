@@ -2,7 +2,7 @@
 
 module TCB
   module HandlesEvents
-    EventHandlerRegistration = Data.define(:event_class, :handlers)
+    EventHandlerRegistration = Data.define(:event_class, :handlers, :receives)
     PersistRegistration = Data.define(:event_classes, :stream_id_from_event, :context)
     OutboxRegistration = Data.define(:event_class, :handler, :outbox_store)
 
@@ -25,8 +25,8 @@ module TCB
         end
       end
 
-      def react_with(*handlers)
-        EventHandlerRegistration.new(event_class: :undefined, handlers: handlers)
+      def react_with(*handlers, receives: :event)
+        EventHandlerRegistration.new(event_class: :undefined, handlers:, receives:)
       end
 
       def ensure_reaction(*handlers)

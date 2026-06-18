@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- `react_with(Handler, receives: :envelope)` — context-aware reactions; handler receives the full `TCB::Envelope` instead of the bare event and propagates `correlation_id` and `causation_id` itself. Defaults to `receives: :event` (bare event, unchanged). Needed when a handler crosses a thread boundary (`ActiveJob`, `Concurrent::Promises`, `Thread.new`), where `Thread.current` context is not available
+- `TCB.record(correlation_id:, causation_id:)` — explicit keyword arguments; when provided they take precedence over `Thread.current`. Usable outside a dispatch context, which makes recording more testable and predictable, and lets context-aware handlers propagate ids by hand
+
 ## [0.7.0] - 2026-05-22
 
 ### Added
