@@ -29,4 +29,10 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "minitest-reporters", "~> 1.7.1"
   spec.add_development_dependency "debug", "~> 1.9.2"
   spec.add_dependency "method_source", "~> 1.0"
+
+  # The event store serializes events with YAML.dump / YAML.safe_load, and events
+  # are Ruby 3.2 Data objects. Psych only keeps Data members when round-tripping
+  # from 5.2.5 on, and loading Data members was fixed in 5.3.0 and 5.3.1.
+  # The lower bound keeps those fixes in while still allowing newer psych releases.
+  spec.add_dependency "psych", ">= 5.3.1"
 end

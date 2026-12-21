@@ -1,8 +1,9 @@
 PATH
   remote: .
   specs:
-    tcb (0.7.0)
+    tcb (0.8.0)
       method_source (~> 1.0)
+      psych (>= 5.3.1)
 
 GEM
   remote: https://rubygems.org/

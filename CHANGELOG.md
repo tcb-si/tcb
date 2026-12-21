@@ -7,8 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
+### Added
+
 - `react_with(Handler, receives: :envelope)` — context-aware reactions; handler receives the full `TCB::Envelope` instead of the bare event and propagates `correlation_id` and `causation_id` itself. Defaults to `receives: :event` (bare event, unchanged). Needed when a handler crosses a thread boundary (`ActiveJob`, `Concurrent::Promises`, `Thread.new`), where `Thread.current` context is not available
 - `TCB.record(correlation_id:, causation_id:)` — explicit keyword arguments; when provided they take precedence over `Thread.current`. Usable outside a dispatch context, which makes recording more testable and predictable, and lets context-aware handlers propagate ids by hand
+
+### Changed
+
+- `psych` is now a runtime dependency (`>= 5.3.1`). The event store serializes events with YAML, and events built as Ruby 3.2 `Data` objects are only restored with their members on psych releases that support them. Apps that pin an older psych (for example the 5.2.x release bundled with Ruby 3.4) will now resolve to 5.3.1 or newer on `bundle install` / `bundle update tcb`
+
+### Fixed
+
+- Event store round-trip of `Data`-based events: on psych 5.2.x, `YAML.dump` wrote only the class name (`!ruby/object:...  {}`), so `YAML.safe_load` returned events whose attributes (`at`, `index`, and so on) were `nil`. The psych dependency above keeps the members. Events already stored in that broken form cannot be recovered from the YAML alone and need to be restored from another source, such as a backup or the event store's other records
 
 ## [0.7.0] - 2026-05-22
 
